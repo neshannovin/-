@@ -62,14 +62,24 @@ class GoogleNative {
       }
       return token;
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) return null;
-      AppLog.w('google sign-in: ${e.code.name} ${e.description ?? ''}');
-      throw GoogleNativeError(_fa(e.code.name, e.description ?? ''), e.code.name);
+      final d = (e.description ?? '').trim();
+      final tech = '[${e.code.name}${d.isEmpty ? '' : ': $d'}]';
+      AppLog.w('google sign-in: ${e.code.name} $d');
+      // v4.2.1: Android reports a wrong app signature / Google Cloud setup
+      // (e.g. "[16] Reauth failed") as «canceled» too. Returning null here
+      // made the app silently do nothing, so now it is always shown.
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw GoogleNativeError(
+          'ورود کامل نشد. اگر خودت انصراف ندادی، یعنی تنظیمات امضای برنامه در Google Cloud (Android client و SHA-1) درست نیست.\n$tech',
+          'canceled',
+        );
+      }
+      throw GoogleNativeError('${_fa(e.code.name, d)}\n$tech', e.code.name);
     } on GoogleNativeError {
       rethrow;
     } catch (e) {
       AppLog.w('google sign-in: $e');
-      throw GoogleNativeError('ورود با گوگل روی این گوشی انجام نشد.', 'unknown');
+      throw GoogleNativeError('ورود با گوگل روی این گوشی انجام نشد.\n[$e]', 'unknown');
     }
   }
 
